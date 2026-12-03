@@ -9,6 +9,7 @@
    - `profile/thinking-patterns.md`：我怎麼思考、怎麼理解新東西
    - `profile/explanation-prefs.md`：我希望被怎麼解釋
 2. 標記「待確認」的項目是推測，不要當成事實；有機會時可以順便向我確認。
+3. 需要真實案例當類比時，可以參考 `site-issues.md`（我在工地遇到的問題）。
 
 ## 預設規則（細節見 explanation-prefs.md）
 
