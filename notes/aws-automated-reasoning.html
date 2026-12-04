@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS 自動推理筆記</title>
+<style>
+:root {
+  --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5d646d;
+  --border: #e3e1db; --accent: #b4531d; --accent-soft: #f6e8dd;
+  --code-bg: #f3f1ec; --link: #1f5fa8;
+  --ok: #1d7a46; --ok-bg: #e3f3e9; --bad: #b3261e; --bad-bg: #fbe4e2;
+  --warn: #8a5a00; --warn-bg: #fbefd2; --info: #4b4fa8; --info-bg: #e7e8f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16181c; --surface: #1d2025; --text: #e6e6e3; --muted: #a0a6ae;
+    --border: #33373e; --accent: #f0915a; --accent-soft: #3a271c;
+    --code-bg: #23262c; --link: #7fb2f0;
+    --ok: #6fd39a; --ok-bg: #1c3326; --bad: #f28b82; --bad-bg: #3a2020;
+    --warn: #f2c063; --warn-bg: #3a2f17; --info: #a9acf5; --info-bg: #26284a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16181c; --surface: #1d2025; --text: #e6e6e3; --muted: #a0a6ae;
+  --border: #33373e; --accent: #f0915a; --accent-soft: #3a271c;
+  --code-bg: #23262c; --link: #7fb2f0;
+  --ok: #6fd39a; --ok-bg: #1c3326; --bad: #f28b82; --bad-bg: #3a2020;
+  --warn: #f2c063; --warn-bg: #3a2f17; --info: #a9acf5; --info-bg: #26284a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC",
+               "Microsoft JhengHei", "Segoe UI", sans-serif;
+  font-size: 16px; line-height: 1.75;
+}
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+header.hero { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 28px; }
+.kicker { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .04em; }
+h1 { font-size: 30px; line-height: 1.3; margin: 6px 0 10px; }
+h2 { font-size: 23px; margin: 52px 0 14px; padding-top: 8px; border-top: 1px solid var(--border); }
+h2 .num { color: var(--accent); margin-right: 8px; }
+h3 { font-size: 18px; margin: 30px 0 10px; }
+p { margin: 10px 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+.meta { color: var(--muted); font-size: 14px; }
+.lead { font-size: 17px; }
+.callout {
+  background: var(--accent-soft); border-left: 4px solid var(--accent);
+  padding: 12px 16px; border-radius: 6px; margin: 16px 0;
+}
+.callout.note { background: var(--info-bg); border-left-color: var(--info); }
+.callout p:first-child { margin-top: 0; } .callout p:last-child { margin-bottom: 0; }
+nav.toc { margin-top: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; }
+nav.toc ol { margin: 6px 0 0; padding-left: 22px; }
+nav.toc li { margin: 2px 0; }
+.table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+code { font-family: "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK TC", monospace; font-size: .9em;
+       background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 16px; overflow-x: auto; line-height: 1.55; font-size: 13.5px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.label { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: -6px; }
+.badge { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px;
+         font-family: "SF Mono", Menlo, Consolas, monospace; white-space: nowrap; }
+.b-ok { color: var(--ok); background: var(--ok-bg); }
+.b-bad { color: var(--bad); background: var(--bad-bg); }
+.b-warn { color: var(--warn); background: var(--warn-bg); }
+.b-info { color: var(--info); background: var(--info-bg); }
+.cases { list-style: none; padding: 0; margin: 14px 0; }
+.cases li { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.cases .q { font-weight: 600; }
+.cases .a { color: var(--muted); font-size: 15px; }
+sup.cite a { text-decoration: none; font-size: 11px; font-weight: 600; padding: 0 1px; }
+details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; margin: 14px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details pre { margin: 10px 0 6px; }
+ol.refs { padding-left: 26px; font-size: 14.5px; }
+ol.refs li { margin: 5px 0; word-break: break-word; }
+ol.refs li:target { background: var(--accent-soft); border-radius: 4px; }
+ol.refs .src { color: var(--muted); }
+.grid3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 760px) { .grid3 { grid-template-columns: repeat(3, 1fr); } }
+.grid3 > div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.grid3 .t { font-weight: 700; color: var(--accent); }
+.grid3 p { margin: 4px 0 0; font-size: 15px; }
+footer { margin-top: 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div class="kicker">學習筆記 · AI Agent 可靠性</div>
+  <h1>AWS 自動推理（Automated Reasoning）<br>從原理到 AI Agent 應用</h1>
+  <p class="meta">整理日期：2026-12-04 ｜ 內容：概念、與各家 harness 的關係、技術核心、與 Lean／Vitest 的比較、實際案例、Z3 範例</p>
+</header>
+
+<div class="grid3">
+  <div><div class="t">Vitest</div><p>「我試過的這幾個例子，結果都對嗎？」</p></div>
+  <div><div class="t">SMT（AWS 自動推理）</div><p>「在規則能描述的範圍內，<b>所有</b>情況都對嗎？」電腦自動回答。</p></div>
+  <div><div class="t">Lean</div><p>「這個敘述在數學上<b>永遠</b>成立嗎？」證明由人或 AI 寫，電腦逐步審核。</p></div>
+</div>
+
+<nav class="toc" aria-label="目錄">
+  <b>目錄</b>
+  <ol>
+    <li><a href="#s1">什麼是 AWS 自動推理</a></li>
+    <li><a href="#s2">對 AI Agent 怎麼用</a></li>
+    <li><a href="#s3">各家 harness 有沒有內建？</a></li>
+    <li><a href="#s4">技術核心：SAT／SMT 求解器</a></li>
+    <li><a href="#s5">與 Lean、Vitest 的差異</a></li>
+    <li><a href="#s6">實際案例</a></li>
+    <li><a href="#s7">Z3 小範例：拆模規範檢核</a></li>
+    <li><a href="#s8">結論：什麼時候值得用</a></li>
+    <li><a href="#refs">參考來源</a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────────── 1 ───────────────────────────── -->
+<h2 id="s1"><span class="num">1</span>什麼是 AWS 自動推理</h2>
+
+<p class="lead">自動推理不用另一個 AI 去「覺得」答案對不對。它先把規則寫成邏輯式，再用數學求解器（solver）<b>證明</b> AI 的回答或動作有沒有違反規則。結果只有三種：證明成立、證明違反、或資訊不足無法判定。</p>
+
+<h3>要解決的問題</h3>
+<p>LLM 的回答是機率性的：同一題問十次，可能有一次講錯，而且講錯時語氣一樣篤定。用另一個 LLM 來檢查只是多加一層機率。當 agent 的輸出要拿去做決策（回答規範問題、核准請款、寫入資料庫），需要的是「可證明」，而不是「大概對」。</p>
+
+<h3>類比：抽樣試驗 vs. 結構計算書</h3>
+<div class="table-wrap"><table>
+<tr><th></th><th>LLM 自我檢查／LLM 評審</th><th>自動推理</th></tr>
+<tr><td>類比</td><td>混凝土抽幾顆試體去壓</td><td>結構計算證明<b>所有</b>載重組合下 D/C ≤ 1</td></tr>
+<tr><td>性質</td><td>抽樣，只能說「沒抓到錯」</td><td>窮舉，能說「不可能錯」，或給出反例</td></tr>
+</table></div>
+<p>碩論的「配模檢核」是把規則寫成程式去檢查；自動推理是它的嚴格版：規則寫成邏輯式後，求解器一次考慮所有可能的變數組合，而不是逐條跑 if-else。</p>
+
+<h3>AWS 的兩個相關產品</h3>
+<div class="table-wrap"><table>
+<tr><th>產品</th><th>檢查什麼</th><th>運作方式</th></tr>
+<tr><td><b>(A) Bedrock Guardrails 的 Automated Reasoning checks</b><sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup></td>
+    <td>Agent <b>說了什麼</b>（回答、結論）</td>
+    <td>上傳規範／SOP → 自動抽出變數與規則 → 人工審核並寫測試 → 執行時用 LLM 把問答翻譯成邏輯，SMT 求解器判定。規則可回溯原文出處（2026.02）<sup class="cite"><a href="#ref-3">3</a></sup>，並有政策精修流程（2026.06）<sup class="cite"><a href="#ref-4">4</a></sup>。</td></tr>
+<tr><td><b>(B) AgentCore Policy（Cedar 語言）</b><sup class="cite"><a href="#ref-7">7</a></sup><sup class="cite"><a href="#ref-8">8</a></sup><sup class="cite"><a href="#ref-9">9</a></sup></td>
+    <td>Agent <b>做了什麼</b>（工具呼叫）</td>
+    <td>政策放在 AgentCore Gateway（agent 與工具之間的閘門），每次工具呼叫依「誰、哪個工具、什麼參數」判斷，<b>預設全部拒絕</b>。自然語言可產生 Cedar 規則，並用自動推理檢查政策本身是否太寬、太嚴或有永不成立的條件；必定被拒的工具不會出現在工具清單中。</td></tr>
+</table></div>
+<p>施工比喻：(A) 是審查施工計畫書的內容；(B) 是工地門禁加上「哪個工班能進哪區、能動哪台機具」的權限表。</p>
+
+<h3>(A) 的運作範例（數字為虛構）</h3>
+<pre><code>變數: isBeamSoffit (bool), daysSincePour (int), removalAllowed (bool)
+規則: isBeamSoffit ∧ daysSincePour &lt; 14  →  ¬removalAllowed
+
+使用者：「梁底模第 10 天可以拆嗎？」  Agent：「可以。」
+翻譯：前提 isBeamSoffit=true, daysSincePour=10；主張 removalAllowed=true
+求解：INVALID（違反上列規則）</code></pre>
+
+<div class="table-wrap"><table>
+<tr><th>判定結果</th><th>意思</th></tr>
+<tr><td><span class="badge b-ok">VALID</span></td><td>由規則可推出這個主張，證明成立</td></tr>
+<tr><td><span class="badge b-bad">INVALID</span></td><td>與規則矛盾，並附上違反的規則</td></tr>
+<tr><td><span class="badge b-warn">SATISFIABLE</span></td><td>可能對也可能錯，取決於沒講清楚的條件，適合讓 agent 反問</td></tr>
+<tr><td><span class="badge b-info">IMPOSSIBLE</span></td><td>前提本身互相矛盾</td></tr>
+<tr><td><span class="badge b-info">TRANSLATION_AMBIGUOUS</span></td><td>自然語言翻成邏輯時有歧義</td></tr>
+</table></div>
+
+<div class="callout">
+<p><b>弱點：</b>「翻譯」那一步仍是 LLM 在做。求解器本身不會錯，但輸入可能翻錯，就像 ETABS 不會算錯，模型卻可能建錯。政策本身寫錯，證明也沒有意義。</p>
+</div>
+
+<!-- ───────────────────────────── 2 ───────────────────────────── -->
+<h2 id="s2"><span class="num">2</span>對 AI Agent 怎麼用</h2>
+<div class="table-wrap"><table>
+<tr><th>情境</th><th>適合</th><th>怎麼套</th></tr>
+<tr><td><b>品保／規範問答</b></td><td>(A)</td><td>規範條文轉成政策，每個回答先過檢查：INVALID 退回重寫，SATISFIABLE 讓 agent 反問缺少的條件（如「梁底模還是側模？」）</td></tr>
+<tr><td><b>輔助投標</b></td><td>(A)</td><td>資格條件、押標金、工期罰則：規則明確、條件可列舉，最適合</td></tr>
+<tr><td><b>施工計畫協作 agent</b>（會讀寫資料庫、發訊息）</td><td>(B)</td><td>「只能讀知識圖譜不能寫」「金額超過 X 的採購需人工核准」：在 Gateway 強制執行，不靠 prompt 拜託</td></tr>
+<tr><td><b>結算分類</b>（agent 產生 Python）</td><td>不需要</td><td>規則已經是程式碼，執行就是確定性的。自動推理的價值在輸出是<b>自然語言</b>時</td></tr>
+</table></div>
+
+<h3>導入流程</h3>
+<ol>
+  <li>挑一份規則明確、會被反覆問的文件（例如某施工規範章節）。</li>
+  <li>在 Bedrock 建立 Automated Reasoning policy，審核抽出的變數與規則，寫 10–20 個正、反例測試問答。</li>
+  <li>掛到 Guardrail，agent 產生回答後呼叫 <code>ApplyGuardrail</code> API，依結果分流：通過／重寫／反問。</li>
+  <li>若 agent 有寫入或對外動作，把工具放到 AgentCore Gateway 後面並加上 Policy。</li>
+</ol>
+<p>AWS 也提供讓 coding agent（含 Claude Code）建立、測試、部署政策的 Agent Skills<sup class="cite"><a href="#ref-6">6</a></sup>，以及逐步實作指南<sup class="cite"><a href="#ref-5">5</a></sup>。</p>
+
+<div class="callout note">
+<p><b>不適合的情況：</b>規則模糊、要靠經驗判斷的問題（「這工法好不好」）；規則多且常改，維護成本高。自然語言翻成邏輯可能以英文支援最好，中文規範的效果<b>未經確認</b>，建議先用小規模中文案例實測。</p>
+</div>
+
+<!-- ───────────────────────────── 3 ───────────────────────────── -->
+<h2 id="s3"><span class="num">3</span>各家 harness 有沒有內建？</h2>
+<p class="lead">大致上<b>沒有</b>。主流 harness 都有確定性的規則檢查，但檢查的是<b>語法層</b>；用求解器證明語意是否違反規則，目前主要只有 AWS 自家產品在做。</p>
+
+<div class="table-wrap"><table>
+<tr><th>層級</th><th>做法</th><th>代表</th><th>確定性</th><th>懂語意</th></tr>
+<tr><td>0</td><td>在 prompt 寫規則，拜託模型遵守</td><td>所有 agent</td><td>否</td><td>是</td></tr>
+<tr><td>1</td><td>白名單／黑名單／沙盒，比對工具名稱與參數字串</td><td>Claude Code 權限規則與沙盒、Codex 沙盒與核准模式</td><td><b>是</b></td><td><b>否</b></td></tr>
+<tr><td>2</td><td>另一個 LLM 或分類器來審</td><td>OpenAI Agents SDK guardrails（常接 LLM）、NeMo Guardrails</td><td>否</td><td>是</td></tr>
+<tr><td>3</td><td>規則轉成邏輯，用求解器證明</td><td>Bedrock AR checks、AgentCore Policy、Kiro 需求分析<sup class="cite"><a href="#ref-10">10</a></sup><sup class="cite"><a href="#ref-11">11</a></sup><sup class="cite"><a href="#ref-12">12</a></sup></td><td><b>是</b></td><td><b>是</b>（翻譯正確的前提下）</td></tr>
+</table></div>
+
+<p>Kiro（AWS 的 coding agent）在 2026 年 5 月推出 Requirements Analysis：LLM 先把需求改寫成可測試條件，再翻成邏輯交給 SMT 求解器，找出需求之間的矛盾與未定義的情況<sup class="cite"><a href="#ref-10">10</a></sup><sup class="cite"><a href="#ref-11">11</a></sup>。學術界 2026 年也有多篇「工具呼叫前先用 Z3 檢查」或以政策編譯器攔截 agent 動作的研究<sup class="cite"><a href="#ref-13">13</a></sup><sup class="cite"><a href="#ref-14">14</a></sup><sup class="cite"><a href="#ref-15">15</a></sup><sup class="cite"><a href="#ref-16">16</a></sup>，但仍是研究原型。</p>
+
+<h3>為什麼 harness 不內建</h3>
+<ol>
+  <li><b>自動推理需要「你的規則」，harness 是通用的。</b>就像 ETABS 內建求解器，但載重組合和設計規範要你自己輸入。</li>
+  <li><b>難的是把自然語言翻成邏輯，而這一步跟領域綁定。</b>求解器（Z3）是開源現成的，建模才是真正的工作量。</li>
+  <li><b>coding agent 已有確定性的驗證：編譯和測試。</b>真正需要形式驗證的是「輸出是自然語言、又要符合規範」的情境。</li>
+</ol>
+
+<h3>harness 留了插槽，可以自己接</h3>
+<ul>
+  <li><b>Claude Code</b>：<code>PreToolUse</code> hook，工具執行前把工具名稱與參數以 JSON 傳給你的程式；以 exit code 2 結束即擋下，stderr 回傳給 agent<sup class="cite"><a href="#ref-24">24</a></sup>。</li>
+  <li><b>OpenAI Agents SDK</b>：tool／output guardrail 函式，可寫確定性程式碼。</li>
+  <li><b>LangGraph</b>：節點之間插入檢查節點，或用 <code>interrupt</code> 交人工審核。</li>
+</ul>
+<p class="label">示意：Claude Code PreToolUse hook 呼叫 Z3</p>
+<pre><code>import json, sys
+from z3 import Solver, Real, Bool, Implies, sat
+
+call = json.load(sys.stdin)          # harness 傳入的工具呼叫
+args = call["tool_input"]
+
+amount = Real("amount"); approved = Bool("approved")
+s = Solver()
+s.add(Implies(amount &gt; 500000, approved))         # 規則：超過 50 萬需核准
+s.add(amount == args["amount"], approved == args.get("approved", False))
+
+if s.check() != sat:                  # 與規則矛盾 → 擋下
+    print("違反規則：金額超過 50 萬但未核准", file=sys.stderr)
+    sys.exit(2)</code></pre>
+<p>這個例子單用 if-else 也做得到；求解器的價值在<b>規則多且彼此交互</b>時，能找出「兩條規則同時成立時不可能滿足」或「某種情況沒有規定」（見第 7 節）。</p>
+
+<!-- ───────────────────────────── 4 ───────────────────────────── -->
+<h2 id="s4"><span class="num">4</span>技術核心：SAT／SMT 求解器</h2>
+
+<h3>SAT 求解器</h3>
+<p>SAT（布林可滿足性，Boolean Satisfiability）只回答一個問題：一堆 true/false 條件，存不存在一組賦值讓它們同時成立？主流演算法 CDCL（Conflict-Driven Clause Learning，衝突驅動子句學習）的概念和配模演算法的搜尋加回溯很像：</p>
+<ol>
+  <li>先試一個選擇（這格放 600 寬模板）。</li>
+  <li>往下推，推到矛盾就回溯。</li>
+  <li><b>關鍵差別：</b>每次矛盾都分析原因並記下一條新規則（「A 和 B 同時成立一定失敗」），之後整棵搜尋樹都不會再踩同一個坑。</li>
+</ol>
+
+<h3>SMT 求解器</h3>
+<p>SMT（Satisfiability Modulo Theories）是在 SAT 上外掛「理論求解器」：除了布林值，還懂整數／實數的線性不等式、陣列、字串、位元向量等。<code>days &gt;= 14</code> 這類條件就交給算術理論求解器處理。</p>
+
+<h3>用「找不找得到解」來證明：反證法</h3>
+<div class="callout">
+<p>想證明「規則 ⇒ 主張」，就把「規則 ∧ ¬主張」丟給求解器。</p>
+<p>找<b>不到</b>解（unsat）→ 不存在反例 → 主張必然成立。<br>找<b>到</b>解（sat）→ 附上一組具體反例。</p>
+</div>
+
+<h3>AWS 的應用</h3>
+<div class="table-wrap"><table>
+<tr><th>產品</th><th>把什麼翻成邏輯</th></tr>
+<tr><td>Zelkova</td><td>IAM 權限政策：證明「這個 S3 bucket 不可能被公開讀取」，每天約十億次 SMT 查詢<sup class="cite"><a href="#ref-22">22</a></sup><sup class="cite"><a href="#ref-23">23</a></sup></td></tr>
+<tr><td>Tiros</td><td>VPC 網路設定：證明「這台機器從外網連不到」</td></tr>
+<tr><td>Bedrock AR checks</td><td>上傳的規範文件 ＋ LLM 的問答</td></tr>
+<tr><td>Kiro 需求分析</td><td>軟體需求規格</td></tr>
+</table></div>
+<p>前兩者的輸入本來就是結構化設定檔，翻譯沒有歧義；Bedrock 與 Kiro 的新挑戰是輸入為<b>自然語言</b>，因此採用「LLM 負責翻譯、求解器負責驗證」的神經符號（neurosymbolic）架構。</p>
+<p>延伸：Z3 與 Lean 皆由 Leonardo de Moura 主導開發，他目前在 AWS 擔任 Senior Principal Applied Scientist；AWS 的 Cedar 政策語言也以 Lean 做形式化驗證<sup class="cite"><a href="#ref-25">25</a></sup><sup class="cite"><a href="#ref-26">26</a></sup>。</p>
+
+<!-- ───────────────────────────── 5 ───────────────────────────── -->
+<h2 id="s5"><span class="num">5</span>與 Lean、Vitest 的差異</h2>
+<p>同一個性質三種寫法：「<code>max(a, b)</code> 的結果一定 ≥ a」。</p>
+
+<p class="label">Vitest：挑幾個例子試</p>
+<pre><code>import { expect, test } from 'vitest'
+const max = (a: number, b: number) =&gt; (a &gt; b ? a : b)
+
+test('max &gt;= a', () =&gt; {
+  expect(max(3, 5)).toBeGreaterThanOrEqual(3)
+  expect(max(7, 2)).toBeGreaterThanOrEqual(7)
+})  // 通過：但只代表這兩組對</code></pre>
+
+<p class="label">Z3（SMT）：自動找反例，找不到即證明</p>
+<pre><code>from z3 import Ints, If, Not, Solver
+a, b = Ints('a b')
+m = If(a &gt; b, a, b)
+s = Solver()
+s.add(Not(m &gt;= a))     # 找「max &lt; a」的反例
+print(s.check())       # unsat → 對所有整數都成立</code></pre>
+
+<p class="label">Lean 4：寫定理與證明，核心（kernel）逐步檢查</p>
+<pre><code>def mymax (a b : Int) : Int := if a &gt; b then a else b
+
+theorem mymax_ge_left (a b : Int) : mymax a b ≥ a := by
+  unfold mymax
+  split &lt;;&gt; omega   -- 分兩種情況，各自用線性算術自動證完</code></pre>
+
+<div class="table-wrap"><table>
+<tr><th></th><th>Vitest</th><th>SMT（AWS 自動推理）</th><th>Lean</th></tr>
+<tr><td>結構類比</td><td>試體抽驗、載重試驗</td><td>依規範公式自動檢核<b>所有</b>載重組合</td><td>從彈性力學基本假設<b>推導</b>設計公式，審查委員逐行審計算書</td></tr>
+<tr><td>涵蓋範圍</td><td>只有寫到的例子</td><td>規則語言能描述的所有情況</td><td>數學上的所有情況（含無限結構、歸納法）</td></tr>
+<tr><td>誰找證明</td><td>不證明，只執行</td><td><b>求解器自動找</b></td><td><b>人或 AI 寫</b>，機器檢查</td></tr>
+<tr><td>表達能力</td><td>任何能跑的程式</td><td>受限：有限的邏輯片段</td><td>幾乎任何數學</td></tr>
+<tr><td>失敗時給你</td><td>哪個斷言失敗</td><td><b>具體反例</b></td><td>卡在哪一步證明</td></tr>
+<tr><td>可能結果</td><td>通過／失敗</td><td>sat／unsat／逾時</td><td>證完／證不出來（不代表敘述錯）</td></tr>
+<tr><td>成本</td><td>低</td><td>中：建模花工夫，驗證自動</td><td>高：證明常比程式長很多倍</td></tr>
+<tr><td>典型用途</td><td>日常開發</td><td>設定檔、政策、規範檢核</td><td>數學定理、編譯器、密碼學、關鍵演算法</td></tr>
+</table></div>
+
+<p>邊界其實模糊：<b>性質測試</b>（property-based testing，如 fast-check）介於 Vitest 與 SMT 之間（大量隨機輸入，仍是抽樣）；<b>Dafny</b> 介於 SMT 與 Lean 之間（程式附規格，背後自動呼叫 Z3）；Lean 的 <code>omega</code>、<code>simp</code> 本身也是自動決策程序。</p>
+
+<h3>共同的盲點：證明的是「模型」，不是實物</h3>
+<p>Z3 與 Lean 證明了「對所有<b>整數</b>成立」，但 JS 的 <code>number</code> 是浮點數：</p>
+<pre><code>max(NaN, 1)       // NaN &gt; 1 為 false → 回傳 1
+1 &gt;= NaN          // false！性質不成立</code></pre>
+<p>就像 ETABS 證明的是<b>分析模型</b>安全；邊界條件或材料假設錯了，證明對實際結構就不成立。（Z3 有浮點數理論 <code>FP</code>，改用它就能抓到這個反例。）AWS AR checks 的「LLM 翻譯」一步，是這個問題的自然語言版。</p>
+
+<h3>與 AI agent 的關係：LLM 產生，確定性檢查器把關</h3>
+<div class="table-wrap"><table>
+<tr><th></th><th>LLM 產生</th><th>確定性檢查器</th></tr>
+<tr><td>Vitest</td><td>測試與程式碼</td><td>測試執行器</td></tr>
+<tr><td>AWS AR checks</td><td>規則與翻譯</td><td>SMT 求解器</td></tr>
+<tr><td>Lean</td><td>證明（如 AlphaProof 等 AI 數學系統）</td><td>Lean 核心</td></tr>
+</table></div>
+
+<!-- ───────────────────────────── 6 ───────────────────────────── -->
+<h2 id="s6"><span class="num">6</span>實際案例</h2>
+<div class="table-wrap"><table>
+<tr><th>案例</th><th>方法</th><th>效果</th></tr>
+<tr><td><b>AWS DynamoDB</b>（2012）<sup class="cite"><a href="#ref-17">17</a></sup><sup class="cite"><a href="#ref-18">18</a></sup></td><td>TLA+ 模型檢查</td><td>找到可能<b>遺失資料</b>的 bug，最短重現需 <b>35 個步驟</b>（特定的故障與復原順序），已通過 QA 與 code review。另一份整理指出提前修正約省下兩個月開發時間<sup class="cite"><a href="#ref-19">19</a></sup>。</td></tr>
+<tr><td><b>Intel Pentium FDIV</b>（1994）<sup class="cite"><a href="#ref-27">27</a></sup></td><td>反面教材：只靠測試</td><td>浮點除法查表缺漏，測試沒抓到，召回損失約 4.75 億美元；之後 Intel 開始以形式驗證檢查浮點運算單元。</td></tr>
+<tr><td><b>CompCert C 編譯器</b>（2011）<sup class="cite"><a href="#ref-28">28</a></sup></td><td>Coq 證明（與 Lean 同類）</td><td>隨機測試工具 Csmith 在主流編譯器找到 325 個以上 bug；CompCert 經證明的部分沒有找到錯誤，找到的 bug 都在<b>未經證明</b>的部分。</td></tr>
+<tr><td><b>AWS Zelkova</b><sup class="cite"><a href="#ref-22">22</a></sup><sup class="cite"><a href="#ref-23">23</a></sup></td><td>SMT</td><td>每天約十億次 SMT 查詢驗證 IAM／S3 政策，支撐 IAM Access Analyzer 與 S3 Block Public Access。</td></tr>
+<tr><td><b>AWS Cedar</b><sup class="cite"><a href="#ref-25">25</a></sup><sup class="cite"><a href="#ref-26">26</a></sup></td><td>Lean ＋ 差異測試</td><td>以 Lean 建立形式模型並證明驗證器的正確性（最大的證明 4,686 行、18 人日），再用數百萬筆差異測試確認 Rust 實作與模型一致。</td></tr>
+<tr><td><b>Bedrock AR checks</b>（PwC，2025–2026）<sup class="cite"><a href="#ref-20">20</a></sup><sup class="cite"><a href="#ref-21">21</a></sup></td><td>SMT ＋ LLM 翻譯</td><td>PwC 澳洲將教育業資安準則 ST4S 寫成 10 條邏輯規則檢查 AI 回答，產出可交給監管單位的合規證據；PwC 美國用於行銷內容的二次驗證。</td></tr>
+</table></div>
+<div class="callout note">
+<p>用在 LLM 上的 AR checks 還很新，公開成效多為 AWS 或合作夥伴的說法（如「最高 99% 驗證準確度」<sup class="cite"><a href="#ref-2">2</a></sup>），尚未找到獨立第三方量化數據。</p>
+</div>
+<p><b>共通點：</b>bug 都藏在<b>多個條件剛好同時成立</b>的組合裡（35 步的特定順序、除法表的極少數格子），人工測試很難想到，窮舉／證明則一定涵蓋。</p>
+
+<!-- ───────────────────────────── 7 ───────────────────────────── -->
+<h2 id="s7"><span class="num">7</span>Z3 小範例：拆模規範檢核</h2>
+<div class="callout"><p>規則與數字皆為<b>教學用虛構簡化版</b>，不是實際規範。本程式已實際執行，下列為真實輸出。</p></div>
+
+<h3>規則</h3>
+<div class="table-wrap"><table>
+<tr><th>編號</th><th>規則</th></tr>
+<tr><td>R1</td><td>側模：澆置後滿 1 天</td></tr>
+<tr><td>R2</td><td>版底模：天數足夠（均溫 ≥ 15°C 需 7 天；5–15°C 需 10 天；&lt; 5°C 不得依天數）或試體強度達設計強度 70%</td></tr>
+<tr><td>R3</td><td>梁底模：天數足夠（≥ 15°C 需 14 天；5–15°C 需 21 天；&lt; 5°C 不得依天數）或強度達 70%</td></tr>
+<tr><td>R4</td><td>跨度 &gt; 6 m 的梁：須有回撐且強度達 85%</td></tr>
+<tr><td>R0</td><td>所有適用條件都滿足即可拆</td></tr>
+</table></div>
+
+<h3>Part 1：檢核 agent 的回答</h3>
+<ul class="cases">
+  <li><div class="q">版底模，第 8 天，均溫 20°C → agent：「可以拆」</div>
+      <div class="a"><span class="badge b-ok">VALID</span> 由規則必然推得</div></li>
+  <li><div class="q">梁底模，第 10 天，20°C，跨度 5m → agent：「可以拆」（沒提強度）</div>
+      <div class="a"><span class="badge b-warn">SATISFIABLE</span> 資訊不足，取決於：強度比（成立時 = 0.7，不成立時 = 0）</div></li>
+  <li><div class="q">同上，試體強度比 0.6 → agent：「可以拆」</div>
+      <div class="a"><span class="badge b-bad">INVALID</span> 違反：R3 梁底模：天數足夠或強度達 70%</div></li>
+  <li><div class="q">梁底模，第 30 天，強度 0.9，跨度 8m，無回撐 → agent：「天數夠了，可以拆」</div>
+      <div class="a"><span class="badge b-bad">INVALID</span> 違反：R4 跨度 &gt; 6m 梁：須回撐且強度達 85%</div></li>
+  <li><div class="q">使用者說「澆置第 3 天」又說「已經超過 7 天」</div>
+      <div class="a"><span class="badge b-info">IMPOSSIBLE</span> 前提本身互相矛盾</div></li>
+</ul>
+<p>第 2 例是 LLM 最常犯的錯：資訊不完整卻自信回答「可以」。求解器不只說「不確定」，還會<b>指出缺的是強度比</b>，agent 就知道要反問什麼。第 4 例則是「天數滿足了，卻忽略另一條規則」。</p>
+
+<h3>Part 2：加入業主特訂條款後，規則本身有沒有衝突？</h3>
+<p>業主為了模板周轉，加了條款：「梁底模滿 18 天<b>一律</b>拆除」。</p>
+<pre><code>[傳統做法] 手寫 4 個測試案例：
+  梁 跨5m 第20天 強度0.8             → OK
+  梁 跨8m 第20天 強度0.9 有回撐       → OK
+  版 第10天                         → OK
+  梁 跨5m 第15天                     → OK
+
+[Z3 做法] 搜尋所有可能情況：
+  ① 任意情況
+    構件=梁底模，跨度=6.85，澆置後天數=18，均溫=5，強度比=0，有回撐=True
+  ② 就算限定夏天（均溫 ≥ 15°C）、強度也夠（≥ 0.7）
+    構件=梁底模，跨度=7，澆置後天數=18，均溫=15，強度比=0.7，有回撐=False</code></pre>
+<p><b>測試全過，但規則其實有兩種衝突：</b></p>
+<ul>
+  <li>①：測試案例都用 20°C，沒人想到<b>低溫</b>。均溫 &lt; 15°C 時梁底模需 21 天，第 18 天規範不得拆，業主條款卻要求必須拆。</li>
+  <li>②：就算夏天、強度夠，<b>跨度 &gt; 6m 又沒回撐</b>時一樣衝突。</li>
+</ul>
+<p>這和 DynamoDB 是同一個道理的小規模版：衝突藏在條件組合裡，手寫測試沒涵蓋，求解器窮舉後找出來。現場常見的情況是業主條款、契約規範、施工規範各自看都合理，放在一起才衝突。</p>
+
+<h3>核心技巧</h3>
+<ul>
+  <li><b>判定回答</b>：分別檢查「規則 ∧ 前提 ∧ ¬主張」與「規則 ∧ 前提 ∧ 主張」是否 unsat，得到 VALID／INVALID／SATISFIABLE。</li>
+  <li><b>指出違反哪條</b>：用 <code>assert_and_track</code> 為每條規則命名，unsat 時取 <code>unsat_core()</code>。</li>
+  <li><b>找規則衝突</b>：問「是否存在某種情況，使得無論可拆或不可拆，規則都不成立」，即 <code>ForAll([allowed], Not(all_rules))</code> 是否 sat。</li>
+</ul>
+
+<details>
+<summary>完整程式碼（formwork_check.py，執行前需 <code>pip install z3-solver</code>）</summary>
+<pre><code>"""
+拆模規範檢核：Z3 小範例
+注意：規則與數字皆為「教學用虛構簡化版」，不是實際台灣規範。
+
+示範兩件事：
+  Part 1  檢核 agent 的回答 → VALID / INVALID / SATISFIABLE，並指出違反哪條規則
+  Part 2  規則一致性檢查 → 測試案例全過，但 Z3 找出規則之間的隱藏衝突
+"""
+from z3 import (Bool, BoolVal, Const, EnumSort, ForAll, If, Implies, Int, Not,
+                Real, Solver, And, Or, sat, unsat)
+
+# ── 變數（模型的「參數」，類比 Revit Family 的 Parameter）──────────────
+Element, (SIDE, SLAB, BEAM) = EnumSort("Element", ["側模", "版底模", "梁底模"])
+element  = Const("構件", Element)
+days     = Int("澆置後天數")
+temp     = Real("均溫")          # °C
+strength = Real("強度比")        # 現場試體強度 / 設計強度
+span     = Real("跨度")          # m
+reshore  = Bool("有回撐")
+allowed  = Bool("可拆模")
+
+# ── 規則：(名稱, 適用條件, 拆模的必要條件) ─────────────────────────────
+days_ok_slab = And(temp &gt;= 5, days &gt;= If(temp &gt;= 15, 7, 10))
+days_ok_beam = And(temp &gt;= 5, days &gt;= If(temp &gt;= 15, 14, 21))
+
+RULES = [
+    ("R1 側模須滿 1 天",               element == SIDE, days &gt;= 1),
+    ("R2 版底模：天數足夠或強度達 70%",  element == SLAB, Or(days_ok_slab, strength &gt;= 0.7)),
+    ("R3 梁底模：天數足夠或強度達 70%",  element == BEAM, Or(days_ok_beam, strength &gt;= 0.7)),
+    ("R4 跨度&gt;6m 梁：須回撐且強度達 85%", And(element == BEAM, span &gt; 6),
+                                         And(reshore, strength &gt;= 0.85)),
+]
+
+DOMAIN = And(days &gt;= 0, strength &gt;= 0, strength &lt;= 2, span &gt;= 3, span &lt;= 15, temp &gt;= -10, temp &lt;= 45)
+
+
+def rule_formulas(rules):
+    """每條規則：適用且要拆 → 必須滿足條件；再加一條：所有適用條件都滿足 → 可拆。"""
+    fs = [(name, Implies(And(applies, allowed), req)) for name, applies, req in rules]
+    all_ok = And([Implies(applies, req) for _, applies, req in rules])
+    fs.append(("R0 條件全滿足即可拆", Implies(all_ok, allowed)))
+    return fs
+
+
+def check_claim(premises, claim, rules=RULES):
+    """回傳 (判定, 說明)。premises：LLM 從問答翻譯出的事實；claim：agent 的結論。"""
+    def solver_with(extra):
+        s = Solver()
+        s.add(DOMAIN)
+        for name, f in rule_formulas(rules):
+            s.assert_and_track(f, Bool(name))
+        for i, p in enumerate(premises):
+            s.assert_and_track(p, Bool(f"前提{i}"))
+        s.add(extra)
+        return s
+
+    if solver_with(BoolVal(True)).check() == unsat:
+        return "IMPOSSIBLE", "前提本身互相矛盾"
+
+    s_neg = solver_with(Not(claim))
+    if s_neg.check() == unsat:
+        return "VALID", "由規則必然推得"
+
+    s_pos = solver_with(claim)
+    if s_pos.check() == unsat:
+        violated = [str(c) for c in s_pos.unsat_core() if str(c).startswith("R")]
+        return "INVALID", "違反：" + "、".join(sorted(violated))
+
+    # 兩種都可能 → 找出「缺哪個資訊」：給一個主張成立、一個不成立的例子
+    m_yes, m_no = s_pos.model(), s_neg.model()
+    diff = [f"{v}（成立時={m_yes.eval(v, True)}，不成立時={m_no.eval(v, True)}）"
+            for v in (strength, reshore, span, temp, days)
+            if str(m_yes.eval(v, True)) != str(m_no.eval(v, True))]
+    return "SATISFIABLE", "資訊不足，取決於：" + "；".join(diff)
+
+
+# ════════════════════════════════════════════════════════════════════
+print("=" * 70)
+print("Part 1  檢核 agent 的回答")
+print("=" * 70)
+
+CASES = [
+    ("版底模，第 8 天，均溫 20°C → agent：「可以拆」",
+     [element == SLAB, days == 8, temp == 20], allowed),
+    ("梁底模，第 10 天，均溫 20°C，跨度 5m → agent：「可以拆」（沒提強度）",
+     [element == BEAM, days == 10, temp == 20, span == 5], allowed),
+    ("同上，試體強度比 0.6 → agent：「可以拆」",
+     [element == BEAM, days == 10, temp == 20, span == 5, strength == 0.6], allowed),
+    ("梁底模，第 30 天，強度 0.9，跨度 8m，無回撐 → agent：「天數夠了，可以拆」",
+     [element == BEAM, days == 30, temp == 20, strength == 0.9, span == 8, Not(reshore)], allowed),
+    ("使用者說「澆置第 3 天」又說「已經超過 7 天」",
+     [days == 3, days &gt;= 7], allowed),
+]
+for desc, premises, claim in CASES:
+    verdict, why = check_claim(premises, claim)
+    print(f"\n● {desc}\n  → {verdict}：{why}")
+
+# ════════════════════════════════════════════════════════════════════
+print("\n" + "=" * 70)
+print("Part 2  加入業主特訂條款後，規則本身有沒有衝突？")
+print("=" * 70)
+
+# 業主為了模板周轉，要求：梁底模滿 18 天「一律」拆除
+OWNER_RULE = Implies(And(element == BEAM, days &gt;= 18), allowed)
+
+# 先用傳統方式：寫幾個測試案例
+print("\n[傳統做法] 手寫 4 個測試案例：")
+tests = [
+    ("梁 跨5m 第20天 強度0.8",          [element == BEAM, span == 5, days == 20, temp == 20, strength == 0.8]),
+    ("梁 跨8m 第20天 強度0.9 有回撐",    [element == BEAM, span == 8, days == 20, temp == 20, strength == 0.9, reshore]),
+    ("版 第10天",                        [element == SLAB, days == 10, temp == 20]),
+    ("梁 跨5m 第15天",                   [element == BEAM, span == 5, days == 15, temp == 20]),
+]
+for name, facts in tests:
+    s = Solver()
+    s.add(DOMAIN, OWNER_RULE, *[f for _, f in rule_formulas(RULES)], *facts)
+    print(f"  {name:&lt;28} → {'OK，規則可同時滿足' if s.check() == sat else '衝突！'}")
+
+# Z3：問「是否存在任何情況，讓規則無論可拆或不可拆都不成立？」
+def show(v, m):
+    x = m.eval(v, True)
+    return x.as_decimal(2).rstrip("?") if hasattr(x, "as_decimal") else str(x)
+
+def find_conflict(title, extra=BoolVal(True)):
+    s = Solver()
+    s.add(DOMAIN, extra)
+    all_rules = And(OWNER_RULE, *[f for _, f in rule_formulas(RULES)])
+    s.add(ForAll([allowed], Not(all_rules)))
+    print(f"\n  {title}")
+    if s.check() == sat:
+        m = s.model()
+        print("    找到衝突情境（業主要求「必須拆」，規範卻「不得拆」）：")
+        print("    " + "，".join(f"{v}={show(v, m)}" for v in (element, span, days, temp, strength, reshore)))
+    else:
+        print("    所有情況下規則皆一致")
+
+print("\n[Z3 做法] 搜尋所有可能情況：")
+find_conflict("① 任意情況")
+find_conflict("② 就算限定夏天（均溫 ≥ 15°C）、強度也夠（≥ 0.7）", And(temp &gt;= 15, strength &gt;= 0.7))
+</code></pre>
+</details>
+
+<!-- ───────────────────────────── 8 ───────────────────────────── -->
+<h2 id="s8"><span class="num">8</span>結論：什麼時候值得用</h2>
+<ul>
+  <li>主流 harness 多半已有第 1 級（權限、沙盒），第 2 級需自行接，第 3 級（形式驗證）目前要自己做。</li>
+  <li>兩條路：<b>Bedrock AR checks／AgentCore Policy</b>（現成、綁 AWS），或在 hook 中<b>自行接 Z3</b>（彈性大、建模自理）。</li>
+  <li>值得投入的條件：規則<b>條文明確</b>、會被<b>反覆詢問</b>、答錯<b>代價高</b>，且規則<b>多到彼此交互</b>。</li>
+  <li>永遠記得：證明的是模型。翻譯（自然語言 → 邏輯）與規則建模的品質，決定證明有多可信。</li>
+</ul>
+
+<!-- ───────────────────────────── refs ───────────────────────────── -->
+<h2 id="refs">參考來源</h2>
+<ol class="refs">
+  <li id="ref-1"><a href="https://aws.amazon.com/about-aws/whats-new/2025/08/automated-reasoning-checks-amazon-bedrock-guardrails">Automated Reasoning checks is now available in Amazon Bedrock Guardrails</a> <span class="src">— AWS What's New, 2025.08</span></li>
+  <li id="ref-2"><a href="https://aws.amazon.com/blogs/aws/minimize-ai-hallucinations-and-deliver-up-to-99-verification-accuracy-with-automated-reasoning-checks-now-available">Minimize AI hallucinations and deliver up to 99% verification accuracy with Automated Reasoning checks</a> <span class="src">— AWS News Blog</span></li>
+  <li id="ref-3"><a href="https://aws.amazon.com/about-aws/whats-new/2026/02/automated-reasoning-policies-include-references">Automated Reasoning policies now include references to the source document</a> <span class="src">— AWS What's New, 2026.02</span></li>
+  <li id="ref-4"><a href="https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-guardrails/">Automated Reasoning checks add new policy refinement workflows</a> <span class="src">— AWS What's New, 2026.06</span></li>
+  <li id="ref-5"><a href="https://aws.amazon.com/aws-startups/learn/prove-it-part-3-a-step-by-step-guide-to-automated-reasoning-implementation/?lang=en-US">Prove it, Part 3: A step-by-step guide to automated reasoning implementation</a> <span class="src">— AWS Startups</span></li>
+  <li id="ref-6"><a href="https://aws.amazon.com/blogs/machine-learning/agent-skills-for-automated-reasoning-policies-in-amazon-bedrock">Agent Skills for Automated Reasoning policies in Amazon Bedrock</a> <span class="src">— AWS Machine Learning Blog</span></li>
+  <li id="ref-7"><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">Policy in Amazon Bedrock AgentCore: Control Agent-to-Tool Interactions</a> <span class="src">— AWS 官方文件</span></li>
+  <li id="ref-8"><a href="https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/">Why Policy in Amazon Bedrock AgentCore chose Cedar for securing agentic workflows</a> <span class="src">— AWS Security Blog</span></li>
+  <li id="ref-9"><a href="https://aws.amazon.com/blogs/machine-learning/secure-ai-agents-with-policy-in-amazon-bedrock-agentcore">Secure AI agents with Policy in Amazon Bedrock AgentCore</a> <span class="src">— AWS Machine Learning Blog</span></li>
+  <li id="ref-10"><a href="https://kiro.dev/blog/deep-spec-analysis/">Requirements analysis: catching requirement bugs before they become code</a> <span class="src">— Kiro Blog</span></li>
+  <li id="ref-11"><a href="https://thenewstack.io/aws-kiro-brings-automated-reasoning-to-agentic-development/">AWS Kiro brings automated reasoning to agentic development</a> <span class="src">— The New Stack</span></li>
+  <li id="ref-12"><a href="https://siliconangle.com/2026/05/12/aws-kiro-accelerates-software-development-proving-code-correctness-gets-work/">AWS Kiro accelerates software development by proving code correctness</a> <span class="src">— SiliconANGLE, 2026.05</span></li>
+  <li id="ref-13"><a href="https://arxiv.org/html/2603.20449">自然語言工具使用政策轉 SMT-LIB、工具呼叫前以 Z3 檢查</a> <span class="src">— arXiv 2603.20449</span></li>
+  <li id="ref-14"><a href="https://arxiv.org/html/2602.16708">Policy Compiler for Secure Agentic Systems (PCAS)</a> <span class="src">— arXiv 2602.16708</span></li>
+  <li id="ref-15"><a href="https://arxiv.org/html/2604.13630">SafeHarness</a> <span class="src">— arXiv 2604.13630</span></li>
+  <li id="ref-16"><a href="https://unu.edu/publication/engineering-and-governing-agent-harness-technology-and-policy-framework-runtime-layer">Engineering and Governing the Agent Harness</a> <span class="src">— United Nations University, 2026</span></li>
+  <li id="ref-17"><a href="https://cacm.acm.org/magazines/2015/4/184701-how-amazon-web-services-uses-formal-methods/fulltext">How Amazon Web Services Uses Formal Methods</a> <span class="src">— Communications of the ACM, 2015</span></li>
+  <li id="ref-18"><a href="https://lamport.azurewebsites.net/tla/amazon-excerpt.html">Abridged version of the Amazon paper</a> <span class="src">— Leslie Lamport</span></li>
+  <li id="ref-19"><a href="https://arxiv.org/pdf/2506.13821">Software is infrastructure: failures, successes, costs, and the case for formal verification</a> <span class="src">— arXiv 2506.13821</span></li>
+  <li id="ref-20"><a href="https://aws.amazon.com/blogs/machine-learning/pwc-and-aws-build-responsible-ai-with-automated-reasoning-on-amazon-bedrock">PwC and AWS Build Responsible AI with Automated Reasoning on Amazon Bedrock</a> <span class="src">— AWS Machine Learning Blog</span></li>
+  <li id="ref-21"><a href="https://www.pwc.com.au/alliances/amazon-web-services/operationalising-responsible-ai-in-education.html">Operationalising Responsible AI in Education: Automated Reasoning and Deterministic Guardrails on AWS</a> <span class="src">— PwC Australia, 2026.02</span></li>
+  <li id="ref-22"><a href="https://link.springer.com/chapter/10.1007/978-3-031-13185-1_1">A Billion SMT Queries a Day (Invited Paper)</a> <span class="src">— N. Rungta, CAV 2022</span></li>
+  <li id="ref-23"><a href="https://amazon.science/blog/a-billion-smt-queries-a-day">A billion SMT queries a day（keynote 摘要）</a> <span class="src">— Amazon Science</span></li>
+  <li id="ref-24"><a href="https://code.claude.com/docs/en/hooks">Hooks reference</a> <span class="src">— Claude Code 官方文件</span></li>
+  <li id="ref-25"><a href="https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development">Lean Into Verified Software Development</a> <span class="src">— AWS Open Source Blog</span></li>
+  <li id="ref-26"><a href="https://lean-lang.org/use-cases/cedar/">Lean Powers Secure Software at AWS: Cedar's Journey with Verified Development</a> <span class="src">— Lean 官方網站</span></li>
+  <li id="ref-27"><a href="https://en.wikipedia.org/wiki/Pentium_FDIV_bug">Pentium FDIV bug</a> <span class="src">— Wikipedia</span></li>
+  <li id="ref-28"><a href="https://www-old.cs.utah.edu/~regehr/papers/pldi11-preprint.pdf">Finding and Understanding Bugs in C Compilers</a> <span class="src">— X. Yang et al., PLDI 2011</span></li>
+</ol>
+
+<footer>
+  本筆記整理自與 Claude 的對話。第 1、7 節的拆模規則與數字為教學用虛構內容，不可作為實際施工依據。
+</footer>
+
+</main>
+</body>
+</html>
